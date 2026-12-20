@@ -33,6 +33,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Unbounded:wght@500;700&display=swap">
+  <script>document.documentElement.classList.add("js")</script>
   <link rel="stylesheet" href="styles.css">
 
   <!-- Three.js 0.187.0 з cdnjs. Завантажується лише при першому розкритті блоку «Технологія ROVER».
@@ -205,7 +206,7 @@
         <div class="tech" id="tech">
           <div class="tech__head">
             <h3 class="tech__title">Технологія ROVER</h3>
-            <p class="tech__sub">Крутіть робота, натискайте на деталі, відкривайте кришку та змінюйте колір підсвітки</p>
+            <p class="tech__sub">Крутіть робота, натискайте на деталі, відкривайте кришку, змінюйте колір підсвітки та вирушайте в дорогу</p>
           </div>
               <div class="tech__body">
                 <div class="viewer" id="viewer">
@@ -271,7 +272,8 @@
     </section>
 
     <!-- ===== Для інвесторів ===== -->
-    <section class="section" id="investors">
+    <section class="section inv" id="investors">
+      <div class="inv__glow" aria-hidden="true"></div>
       <div class="container">
         <p class="eyebrow">Для інвесторів</p>
         <h2>Інвестуйте в майбутнє міської логістики.</h2>
@@ -280,7 +282,148 @@
           <p>Ми створюємо не просто окремий пристрій для доставки, а масштабовану інфраструктуру, яка може стати частиною міського середовища.</p>
         </div>
 
-        <h3 class="subhead">Що ми будуємо?</h3>
+        <!-- Ключові умови -->
+        <div class="terms">
+          <article class="term reveal">
+            <span class="term__label">Сума інвестиції</span>
+            <p class="term__value"><span data-count="10000">10 000</span> – <span data-count="200000">200 000</span> <small>USD</small></p>
+            <p class="term__note">Приймаємо інвестиції в цьому діапазоні</p>
+          </article>
+          <article class="term reveal">
+            <span class="term__label">Дохідність</span>
+            <p class="term__value"><span data-count="15">15</span>–<span data-count="23">23</span>% <small>річних</small></p>
+            <p class="term__note">У гривневому еквіваленті, залежно від суми</p>
+          </article>
+          <article class="term term--doc reveal">
+            <span class="term__label">Оформлення</span>
+            <p class="term__value">
+              <svg class="term__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l5 5v15H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 2v5h5M9 13h7M9 17h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              Офіційний договір з ТОВ
+            </p>
+            <!-- ТОВ: коли буде готова назва, впишіть її тут, наприклад «з ТОВ «НАЗВА»» -->
+            <p class="term__note">Усі умови фіксуються письмово</p>
+          </article>
+        </div>
+        <p class="terms__guarantee reveal"><span aria-hidden="true">✓</span> Гарантуємо своєчасну виплату</p>
+
+        <!-- Як інвестувати -->
+        <h3 class="subhead subhead--big reveal">Інвестувати — легко</h3>
+        <p class="muted reveal flow__lead">П’ять простих кроків, і все офіційно.</p>
+        <ol class="flow reveal" id="flow">
+          <li class="flow__step" style="--i:0">
+            <span class="flow__dot">1</span>
+            <h4>Залиште заявку</h4>
+            <p>У формі нижче оберіть тему «Інвестиції та фінансування» і залиште контакти.</p>
+          </li>
+          <li class="flow__step" style="--i:1">
+            <span class="flow__dot">2</span>
+            <h4>Обговорюємо умови</h4>
+            <p>Команда ROVER зв’яжеться з вами, розкаже про проєкт і обговорить суму та умови.</p>
+          </li>
+          <li class="flow__step" style="--i:2">
+            <span class="flow__dot">3</span>
+            <h4>Підписуємо договір</h4>
+            <p>Співпраця оформлюється офіційним договором з ТОВ: усі умови зафіксовані письмово.</p>
+          </li>
+          <li class="flow__step" style="--i:3">
+            <span class="flow__dot">4</span>
+            <h4>Здійснюєте інвестицію</h4>
+            <p>Передаєте узгоджену суму відповідно до умов договору.</p>
+          </li>
+          <li class="flow__step" style="--i:4">
+            <span class="flow__dot">5</span>
+            <h4>Отримуєте дохід</h4>
+            <p>Відсотки та виплати — згідно з договором. Ми гарантуємо своєчасну виплату.</p>
+          </li>
+        </ol>
+
+        <!-- Калькулятор -->
+        <div class="calc reveal" id="calc">
+          <div class="calc__head">
+            <div>
+              <h3 class="subhead">Подивіться, як росте ваш внесок</h3>
+              <p class="muted">Пересуньте повзунки й побачите орієнтовний результат.</p>
+            </div>
+            <button type="button" class="calc__preset" id="calcPreset">Приклад: 11 000 → ≈ 22 000 USD</button>
+          </div>
+          <div class="calc__body">
+            <div class="calc__controls">
+              <div class="range">
+                <label for="rAmount">Сума інвестиції</label>
+                <output id="oAmount" for="rAmount"></output>
+                <input type="range" id="rAmount" min="10000" max="200000" step="1000" value="11000">
+              </div>
+              <div class="range">
+                <label for="rRate">Річна ставка</label>
+                <output id="oRate" for="rRate"></output>
+                <input type="range" id="rRate" min="15" max="23" step="0.5" value="19">
+              </div>
+              <div class="range">
+                <label for="rYears">Строк</label>
+                <output id="oYears" for="rYears"></output>
+                <input type="range" id="rYears" min="1" max="4" step="1" value="4">
+              </div>
+            </div>
+            <div class="calc__result" aria-live="polite">
+              <p class="calc__label">Через <b id="cYears">4 роки</b> ваш внесок може зрости до</p>
+              <p class="calc__total"><span id="cTotal">22 058</span> <small>USD</small></p>
+              <p class="calc__gain">Дохід: <b id="cGain">+11 058 USD</b> <span class="calc__x" id="cX">×2,0</span></p>
+              <div class="chart" id="chart" aria-hidden="true"></div>
+            </div>
+          </div>
+          <p class="calc__note">Ілюстративний розрахунок зі щорічною капіталізацією відсотків, а не пропозиція чи обіцянка конкретного результату. Ставка вказана в гривневому еквіваленті. Остаточні суму, ставку та порядок виплат визначає офіційний договір.</p>
+        </div>
+
+        <h3 class="subhead subhead--big reveal">Дорожня карта</h3>
+        <p class="muted reveal flow__lead">Гортайте сторінку — робот їде до запуску.</p>
+        <div class="road" id="road">
+          <div class="road__track" aria-hidden="true">
+            <span class="road__line"></span>
+            <span class="road__fill"></span>
+            <span class="road__pin" style="--x:0"></span>
+            <span class="road__pin" style="--x:.5"></span>
+            <span class="road__pin" style="--x:1"></span>
+            <div class="road__bot" id="roadBot">
+              <svg viewBox="0 0 120 80" xmlns="http://www.w3.org/2000/svg">
+                <ellipse cx="60" cy="75" rx="52" ry="4" fill="#000" opacity=".4"/>
+                <line x1="22" y1="30" x2="22" y2="4" stroke="#23272d" stroke-width="2" stroke-linecap="round"/>
+                <path class="rb-flag" d="M23 4h15q-2 3 0 5H23z" fill="#0057b7"/><path class="rb-flag" d="M23 9h15q-2 3 0 5H23z" fill="#ffd500"/>
+                <rect x="8" y="30" width="60" height="31" rx="7" fill="#f1f3f5"/>
+                <rect x="10" y="31.5" width="56" height="1.8" rx=".9" fill="#7fd0ff"/>
+                <rect x="14" y="52" width="40" height="1.6" fill="#0057b7"/><rect x="14" y="54" width="40" height="1.6" fill="#ffd500"/>
+                <text x="14" y="47" font-family="Unbounded, Arial, sans-serif" font-weight="700" font-size="8" fill="#16191d">ROVER</text>
+                <rect x="28" y="24.5" width="15" height="6" rx="1.5" fill="#101215"/><rect x="28" y="28.6" width="15" height="1.8" fill="#ffd500"/>
+                <rect x="56" y="28" width="52" height="34" rx="9" fill="#1d2025"/>
+                <rect x="76" y="15" width="14" height="14" rx="3" fill="#2a2e34"/><rect x="78.5" y="10" width="9" height="6" rx="2" fill="#16191d"/>
+                <rect x="82" y="34" width="22" height="20" rx="6" fill="#0e1013"/>
+                <rect class="rb-eye" x="87" y="38" width="3.4" height="11" rx="1.7" fill="#f4fbff"/><rect class="rb-eye" x="96.6" y="38" width="3.4" height="11" rx="1.7" fill="#f4fbff"/>
+                <path d="M89 51q5 4 10 0" stroke="#f4fbff" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+                <g class="rb-wheel"><circle cx="24" cy="64" r="9.5" fill="#121417"/><circle cx="24" cy="64" r="4" fill="#2b3036"/><rect x="22.6" y="55" width="2.8" height="18" rx="1.4" fill="#2b3036"/></g>
+                <g class="rb-wheel"><circle cx="46" cy="64" r="9.5" fill="#121417"/><circle cx="46" cy="64" r="4" fill="#2b3036"/><rect x="44.6" y="55" width="2.8" height="18" rx="1.4" fill="#2b3036"/></g>
+                <g class="rb-wheel"><circle cx="90" cy="64" r="9.5" fill="#121417"/><circle cx="90" cy="64" r="4" fill="#2b3036"/><rect x="88.6" y="55" width="2.8" height="18" rx="1.4" fill="#2b3036"/></g>
+              </svg>
+            </div>
+          </div>
+          <div class="road__cards">
+            <article class="stage" data-x="0">
+              <span class="stage__tag">Зараз</span>
+              <h4>Підготовка до запуску</h4>
+              <p>Розробка та виробництво роботизованих платформ, створення програмного забезпечення, розвиток навігації, формування початкового флоту, тестування та операційна підготовка.</p>
+            </article>
+            <article class="stage" data-x=".5">
+              <span class="stage__tag">15 березня 2027</span>
+              <h4>Старт у Львові</h4>
+              <p>Початковий запуск: автономні роботи доставляють замовлення від закладів до клієнтів.</p>
+              <p class="stage__count">Залишилось: <b id="roadDays">…</b></p>
+            </article>
+            <article class="stage" data-x="1">
+              <span class="stage__tag">Далі</span>
+              <h4>Інші міста України</h4>
+              <p>Розширення на інші міста разом із розвитком роботизованої інфраструктури.</p>
+            </article>
+          </div>
+        </div>
+        <h3 class="subhead subhead--big reveal">Що ми будуємо?</h3>
         <div class="cards cards--4">
           <article class="card">
             <h4>Автономний флот</h4>
@@ -324,12 +467,7 @@
           <div class="funding__goal">
             <h3 class="subhead">Інвестиційна пропозиція</h3>
             <p class="muted">Поточна ціль фінансування</p>
-            <p class="funding__sum">200 000 USD</p>
-            <ul class="funding__terms">
-              <li><span>Сума інвестиції</span><b>від 10 000 до 200 000 USD</b></li>
-              <li><span>Дохідність</span><b>від 15% до 23% річних у гривневому еквіваленті</b><small>залежно від суми</small></li>
-              <li><b>Гарантуємо своєчасну виплату</b></li>
-            </ul>
+            <p class="funding__sum"><span data-count="200000">200 000</span> USD</p>
           </div>
           <div>
             <p class="muted">Фінансування планується спрямувати на:</p>
@@ -347,7 +485,7 @@
         <div class="cta-block">
           <p>Ми відкриті до діалогу з приватними інвесторами, кредиторами та стратегічними партнерами.</p>
           <p class="cta-block__strong">Маєте інтерес до проєкту? Зв’яжіться з нашою командою.</p>
-          <a href="#contact-form" class="btn btn--yellow" data-topic="Інвестиції та фінансування">Обговорити фінансування</a>
+          <a href="#contact-form" class="btn btn--yellow btn--shine" data-topic="Інвестиції та фінансування">Обговорити фінансування</a>
         </div>
       </div>
     </section>

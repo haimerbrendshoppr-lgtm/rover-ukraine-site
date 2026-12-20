@@ -226,3 +226,144 @@ const CONFIG = {
 
 /* ---- Рік у футері ---- */
 document.getElementById("year").textContent = new Date().getFullYear();
+
+/* =========================================================
+   Інвестори: поява блоків, лічильники, калькулятор
+   ========================================================= */
+(() => {
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const fmt = (n) => Math.round(n).toLocaleString("uk-UA");
+  const ease = (t) => 1 - Math.pow(1 - t, 3);
+
+  // плавний лічильник від from до to
+  function countTo(el, to, dur = 1400, from = 0) {
+    cancelAnimationFrame(el._raf);
+    clearTimeout(el._t);
+    if (reduce) { el.textContent = fmt(to); return; }
+    el._t = setTimeout(() => { cancelAnimationFrame(el._raf); el.textContent = fmt(to); }, dur + 250); // страховка: кінцеве значення гарантоване
+    const t0 = performance.now();
+    const step = (now) => {
+      const p = Math.min(1, Math.max(0, (now - t0) / dur));
+      el.textContent = fmt(from + (to - from) * ease(p));
+      if (p < 1) el._raf = requestAnimationFrame(step);
+    };
+    el._raf = requestAnimationFrame(step);
+  }
+
+  /* ---- Калькулятор ---- */
+  const calc = document.getElementById("calc");
+  let calcPlayed = false, calcRender = null;
+  if (calc) {
+    const $ = (id) => document.getElementById(id);
+    const rA = $("rAmount"), rR = $("rRate"), rY = $("rYears"), total = $("cTotal"), chart = $("chart"), preset = $("calcPreset");
+    const bars = [];
+    for (let i = 0; i < 5; i++) {
+      const b = document.createElement("div");
+      b.className = "bar";
+      b.innerHTML = `<div class="bar__track"><span class="bar__val"></span><i class="bar__fill"></i></div><span class="bar__lbl">${i ? "Рік " + i : "Внесок"}</span>`;
+      b.style.setProperty("--k", i);
+      chart.appendChild(b);
+      bars.push(b);
+    }
+    const yWord = (y) => `${y} ${y === 1 ? "рік" : "роки"}`;
+    const short = (v) => (v / 1000).toLocaleString("uk-UA", { maximumFractionDigits: 1 }) + "к";
+    let shown = 0;
+
+    calcRender = (animate = true) => {
+      const A = +rA.value, rate = +rR.value, y = +rY.value;
+      const vals = Array.from({ length: y + 1 }, (_, i) => A * Math.pow(1 + rate / 100, i));
+      const end = vals[y];
+      [rA, rR, rY].forEach((el) => el.style.setProperty("--p", ((el.value - el.min) / (el.max - el.min)) * 100 + "%"));
+      $("oAmount").textContent = fmt(A) + " USD";
+      $("oRate").textContent = String(rate).replace(".", ",") + "% річних";
+      $("oYears").textContent = yWord(y);
+      $("cYears").textContent = yWord(y);
+      $("cGain").textContent = "+" + fmt(end - A) + " USD";
+      $("cX").textContent = "×" + (end / A).toFixed(1).replace(".", ",");
+      if (animate) countTo(total, end, calcPlayed ? 600 : 1800, calcPlayed ? shown : 0);
+      else total.textContent = fmt(end);
+      shown = end;
+      bars.forEach((b, i) => {
+        const on = i <= y;
+        b.classList.toggle("is-off", !on);
+        b.style.setProperty("--h", on && animate ? (vals[i] / end) * 100 : 0);
+        b.querySelector(".bar__val").textContent = on ? short(vals[i]) : "";
+      });
+      preset.classList.toggle("is-on", A === 11000 && rate === 19 && y === 4);
+    };
+    [rA, rR, rY].forEach((el) => el.addEventListener("input", () => calcRender(true)));
+    preset.addEventListener("click", () => { rA.value = 11000; rR.value = 19; rY.value = 4; calcRender(true); });
+    calcRender(false); // початковий стан без анімації; анімація запуститься при появі на екрані
+  }
+
+  /* ---- Поява блоків ---- */
+  document.querySelectorAll("#investors .cards .card, #investors .invest-grid .panel, #investors .funding, #investors .cta-block").forEach((el, i) => {
+    el.classList.add("reveal");
+    el.style.setProperty("--d", (i % 4) * 0.09 + "s");
+  });
+  document.querySelectorAll("#investors .terms .term").forEach((el, i) => el.style.setProperty("--d", i * 0.12 + "s"));
+
+  const onIn = (el) => {
+    el.classList.add("is-in");
+    el.querySelectorAll("[data-count]").forEach((n) => countTo(n, +n.dataset.count, 1600));
+    if (el === calc && !calcPlayed) { calcPlayed = true; calcRender(true); }
+  };
+  const items = document.querySelectorAll(".reveal");
+  if (reduce) {
+    items.forEach(onIn);
+    if (calc && !calcPlayed) { calcPlayed = true; calcRender(true); }
+  } else {
+    // показуємо блок, коли він заходить у нижню частину екрана
+    let pending = Array.from(items);
+    const check = () => {
+      pending = pending.filter((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.top < innerHeight * 0.88 && r.bottom > 0) { onIn(el); return false; }
+        return true;
+      });
+      if (!pending.length) { removeEventListener("scroll", check); removeEventListener("resize", check); }
+    };
+    addEventListener("scroll", check, { passive: true });
+    addEventListener("resize", check);
+    check();
+  }
+})();
+
+/* ---- Дорожня карта: робот їде за прокруткою ---- */
+(() => {
+  const road = document.getElementById("road");
+  if (!road) return;
+  const pins = [...road.querySelectorAll(".road__pin")];
+  const stages = [...road.querySelectorAll(".stage")];
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // скільки днів до старту
+  const days = document.getElementById("roadDays");
+  if (days) {
+    const left = Math.ceil((new Date(CONFIG.launchDate).getTime() - Date.now()) / 86400000);
+    const w = (n) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? "день" : a >= 2 && a <= 4 && (b < 10 || b >= 20) ? "дні" : "днів"; };
+    days.textContent = left > 0 ? `${left} ${w(left)}` : "ROVER вже стартував";
+  }
+
+  let cur = 0, target = 0, raf = 0;
+  const calc = () => {
+    const top = road.getBoundingClientRect().top;
+    target = reduce ? 1 : Math.min(1, Math.max(0, (innerHeight * 0.92 - top) / (innerHeight * 0.6)));
+  };
+  const paint = () => {
+    road.style.setProperty("--p", cur.toFixed(4));
+    pins.forEach((p) => p.classList.toggle("is-on", cur >= +p.style.getPropertyValue("--x") - 0.01));
+    stages.forEach((s) => s.classList.toggle("is-on", cur >= +s.dataset.x - 0.01));
+  };
+  const loop = () => {
+    const d = target - cur;
+    cur += Math.abs(d) < 0.0008 ? d : d * 0.1;
+    paint();
+    road.classList.toggle("is-moving", Math.abs(d) > 0.004);
+    raf = Math.abs(target - cur) > 0.0001 ? requestAnimationFrame(loop) : 0;
+  };
+  const kick = () => { calc(); if (!raf) raf = requestAnimationFrame(loop); };
+  addEventListener("scroll", kick, { passive: true });
+  addEventListener("resize", kick);
+  calc(); cur = target; paint();
+})();

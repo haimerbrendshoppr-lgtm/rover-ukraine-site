@@ -40,8 +40,10 @@
       text: "Закритий відсік, у якому замовлення прямує від закладу до клієнта. Заклад кладе туди страви, а клієнт забирає їх, коли робот прибуде." },
     { id: "lid", name: "Кришка відсіку", view: [-0.3, 0.8],
       text: "Кришка відкривається під час доставки: заклад кладе замовлення, а клієнт його забирає. Натисніть на кришку, щоб відкрити або закрити її." },
+    { id: "order", name: "Замовлення", view: [-0.35, 0.85],
+      text: "Так виглядає замовлення всередині відсіку. Відкрийте кришку, і воно виринає. Натисніть на кришку або кнопку «Відкрити кришку»." },
     { id: "wheels", name: "Колеса", view: [0.35, 1.38],
-      text: "Шість коліс із рельєфним протектором дають роботу стійкість під час руху міськими тротуарами." },
+      text: "Шість коліс із рельєфним протектором дають роботу стійкість під час руху міськими тротуарами. Натисніть на колесо, щоб робот поїхав." },
     { id: "chassis", name: "Шасі", view: [0.1, 1.4],
       text: "Нижня платформа, яка об’єднує колеса, живлення та всі модулі робота в єдину конструкцію." },
     { id: "flag", name: "Прапорець", view: [-0.5, 1.0],
@@ -381,9 +383,12 @@
     put(robot, "sensors", new THREE.CylinderGeometry(0.013, 0.013, 0.012, 20), M.lens(), [0.526, 0.305, z], [0, 0, Math.PI / 2]);
   });
 
-  /* Світлодіоди: дві вертикальні смуги спереду і задні ліхтарі */
+  /* Світлодіоди: дві вертикальні смуги спереду («очі») і задні ліхтарі */
+  const eyes = [];
   [-1, 1].forEach((s) => {
-    put(robot, "leds", rbox(0.02, 0.19, 0.035, 0.015), M.led(), [0.495, 0.52, s * 0.18]);
+    const eye = put(robot, "leds", rbox(0.02, 0.19, 0.035, 0.015), M.led(), [0.495, 0.52, s * 0.18]);
+    eye.userData.baseZ = s * 0.18;
+    eyes.push(eye);
     put(robot, "leds", rbox(0.012, 0.03, 0.1, 0.01),
       new THREE.MeshStandardMaterial({ color: 0x400000, emissive: 0xff2a2a, emissiveIntensity: 1.6, roughness: 0.3 }),
       [-0.562, 0.63, s * 0.19]);
@@ -406,6 +411,68 @@
   [-0.06, 0.06].forEach((z) => {
     put(robot, "cameras", new THREE.CylinderGeometry(0.02, 0.02, 0.02, 24), M.lens(), [0.497, 0.38, z], [0, 0, Math.PI / 2]);
   });
+
+  /* Усмішка з LED-дуги під «очима» */
+  const smile = put(robot, "leds", new THREE.TorusGeometry(0.05, 0.0065, 8, 28, Math.PI), M.led(), [0.496, 0.47, 0], [0, Math.PI / 2, Math.PI]);
+
+  /* Лідар, що крутиться: вікна-сканери на обертовій обичайці */
+  const lidarSpin = new THREE.Group();
+  lidarSpin.position.set(0.2, 1.0, 0);
+  robot.add(lidarSpin);
+  const scanMat = () => new THREE.MeshStandardMaterial({ color: 0x0b1522, emissive: 0x3d8bff, emissiveIntensity: 2.2, roughness: 0.2 });
+  [1, -1].forEach((s) => put(lidarSpin, "lidar", new THREE.BoxGeometry(0.012, 0.025, 0.045), scanMat(), [s * 0.077, -0.005, 0]));
+
+  /* Радар: кільце, що розходиться по землі */
+  const ping = new THREE.Mesh(
+    new THREE.RingGeometry(0.97, 1, 72),
+    new THREE.MeshBasicMaterial({ color: 0x6fb0ff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })
+  );
+  ping.rotation.x = -Math.PI / 2;
+  ping.position.set(0.05, 0.012, 0);
+  scene.add(ping);
+
+  /* Замовлення в відсіку: виринає, коли відкрита кришка */
+  const orderTex = canvasTex(256, 160, (g, w, h) => {
+    g.fillStyle = "#c9904f"; g.fillRect(0, 0, w, h);
+    g.fillStyle = "#ffffff"; g.font = `700 30px ${HEAD}`;
+    g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText("Смачного!", w / 2, 66);
+    g.fillStyle = "#0057b7"; g.fillRect(64, 104, 128, 10);
+    g.fillStyle = "#ffd500"; g.fillRect(64, 114, 128, 10);
+  });
+  const order = new THREE.Group();
+  order.position.set(-0.38, 0.712, 0);
+  order.scale.setScalar(0.0001);
+  order.visible = false;
+  robot.add(order);
+  put(order, "order", rbox(0.28, 0.12, 0.32, 0.025), new THREE.MeshStandardMaterial({ color: 0xc9904f, roughness: 0.75 }), [0, 0.06, 0]);
+  put(order, "order", new THREE.BoxGeometry(0.29, 0.01, 0.08), new THREE.MeshStandardMaterial({ color: 0xb57c3d, roughness: 0.8 }), [0, 0.121, 0]); // стрічка
+  const stickerGeo = new THREE.PlaneGeometry(0.2, 0.125);
+  put(order, "order", stickerGeo, decal(orderTex), [0, 0.06, 0.1612]);
+  put(order, "order", stickerGeo, decal(orderTex), [0, 0.06, -0.1612], [0, Math.PI, 0]);
+
+  /* Дорога під роботом: з'являється й біжить, коли він їде */
+  const roadTex = canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = "#12161c"; g.fillRect(0, 0, w, h);
+    g.fillStyle = "rgba(255,255,255,.85)"; g.fillRect(0, h / 2 - 6, w * 0.5, 12);
+    g.fillStyle = "rgba(255,255,255,.3)"; g.fillRect(0, h * 0.2, w, 5); g.fillRect(0, h * 0.8, w, 5);
+  });
+  roadTex.wrapS = THREE.RepeatWrapping;
+  roadTex.repeat.set(4, 1);
+  const fadeTex = canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = "#000"; g.fillRect(0, 0, w, h);
+    const grd = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w / 2);
+    grd.addColorStop(0, "#fff"); grd.addColorStop(0.55, "#fff"); grd.addColorStop(1, "#000");
+    g.fillStyle = grd; g.fillRect(0, 0, w, h);
+  });
+  fadeTex.colorSpace = THREE.NoColorSpace;
+  const roadMat = new THREE.MeshBasicMaterial({ map: roadTex, alphaMap: fadeTex, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
+  const roadMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.6), roadMat);
+  roadMesh.rotation.x = -Math.PI / 2;
+  roadMesh.position.y = 0.0005;
+  roadMesh.visible = false;
+  scene.add(roadMesh);
+  shadowFloor.position.y = 0.003;
 
   /* Прапорець */
   const flagPivot = new THREE.Group();
@@ -482,7 +549,8 @@
     const r = renderer.domElement.getBoundingClientRect();
     ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
-    const hit = raycaster.intersectObject(robot, true).find((h) => h.object.userData.part);
+    const seen = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+    const hit = raycaster.intersectObject(robot, true).find((h) => h.object.userData.part && seen(h.object));
     return hit ? hit.object.userData.part : null;
   }
 
@@ -546,7 +614,7 @@
   const ctl = document.createElement("div");
   ctl.className = "led-ctl";
   ctl.innerHTML = `<p class="part-info__kicker">Колір LED-підсвітки</p><div class="swatches" role="group" aria-label="Колір LED-підсвітки"></div>
-    <button type="button" class="lid-btn">Відкрити кришку</button>`;
+    <div class="ctl-btns"><button type="button" class="lid-btn">Відкрити кришку</button><button type="button" class="lid-btn drive-btn" aria-pressed="false">Поїхали</button></div>`;
   const sw = ctl.querySelector(".swatches");
   const lidBtn = ctl.querySelector(".lid-btn");
   LED_MODES.forEach((m) => {
@@ -571,6 +639,8 @@
     lidBtn.setAttribute("aria-pressed", String(open));
   }
   lidBtn.addEventListener("click", () => setLid(!lidOpen));
+  const driveBtn = ctl.querySelector(".drive-btn");
+  driveBtn.addEventListener("click", () => setDrive(!driving));
   setLed("white");
 
   // Дотик до деталі в 3D: LED — наступний колір, кришка — відкрити/закрити
@@ -580,6 +650,8 @@
       setLed(LED_MODES[(i + 1) % (LED_MODES.length - 1)].id); // по колу, без «вимкнути»
     }
     if (id === "lid" || id === "number") setLid(!lidOpen);
+    if (id === "wheels" || id === "chassis") setDrive(!driving);
+    if (id === "leds" || id === "front" || id === "cameras") happyUntil = performance.now() + 1500; // робот радіє
   }
 
   selectHandler = (id, fromList) => {
@@ -596,6 +668,7 @@
   /* ---- Жести: обертання, щипок, коліщатко, тап ---- */
   const el = renderer.domElement;
   const pointers = new Map();
+  const ptr = { x: 0, on: false }; // позиція курсора/дотику для «очей»
   let downInfo = null;
   let pinchStart = 0, pinchDist = 0;
 
@@ -615,6 +688,9 @@
   });
 
   el.addEventListener("pointermove", (e) => {
+    const rc = el.getBoundingClientRect();
+    ptr.x = ((e.clientX - rc.left) / rc.width) * 2 - 1;
+    ptr.on = true;
     const p = pointers.get(e.pointerId);
     if (!p) {
       // наведення мишкою (без натискання)
@@ -668,6 +744,7 @@
   el.addEventListener("pointerup", endPointer);
   el.addEventListener("pointercancel", endPointer);
   el.addEventListener("pointerleave", (e) => {
+    ptr.on = false;
     if (e.pointerType === "mouse" && hovered) { hovered = null; viewer.classList.remove("is-hovering"); }
   });
 
@@ -694,6 +771,76 @@
     }
     updateCamera();
   });
+
+  /* ---- Життя робота: очі, усмішка, їзда, лідар, радар, замовлення ---- */
+  let driving = false;
+  let happyUntil = 0;
+  let speed = 0, nextBlink = 1500, blinkStart = -1000, lookSm = 0;
+  let os = 0, ov = 0;                        // пружина «замовлення»
+  const vA = new THREE.Vector3(), vB = new THREE.Vector3();
+
+  function setDrive(on) {
+    driving = on;
+    driveBtn.textContent = on ? "Зупинитись" : "Поїхали";
+    driveBtn.setAttribute("aria-pressed", String(on));
+    if (on) {
+      // красивий ракурс для їзди
+      autoRotate = false;
+      goal.theta = view.theta + wrapAngle(0.95 - view.theta);
+      goal.phi = 1.28;
+      roadMesh.visible = true;
+    }
+  }
+
+  function animateLife(now, dt) {
+    const t = now * 0.001;
+    speed += ((driving ? 1 : 0) - speed) * Math.min(1, dt * 2.6);
+
+    // колеса, дорога
+    wheels.forEach((w) => { w.rotation.y -= speed * dt * 9; });
+    roadTex.offset.x += speed * dt * 0.55;
+    roadMat.opacity = speed * 0.95;
+    if (speed < 0.01 && !driving) roadMesh.visible = false;
+
+    // підстрибування: їзда + радість після дотику
+    const hap = Math.max(0, happyUntil - now) / 1500;
+    const happy = hap > 0 || driving;
+    const hop = Math.abs(Math.sin((1 - hap) * Math.PI * 3)) * 0.06 * hap;
+    robot.position.y = Math.sin(t * 1.6) * 0.003 + Math.sin(t * 15) * 0.004 * speed + hop;
+
+    // лідар крутиться, радар розходиться кільцем
+    lidarSpin.rotation.y += dt * (2.4 + speed * 3.5);
+    const k = (t % 3.4) / 3.4;
+    ping.scale.setScalar(0.35 + k * 2.1);
+    ping.material.opacity = 0.32 * (1 - k) * (1 - k);
+
+    // очі: моргають, дивляться за курсором, радіють
+    if (now > nextBlink) { blinkStart = now; nextBlink = now + 2200 + Math.random() * 3200; }
+    const bp = now - blinkStart;
+    const blink = bp < 170 ? 1 - Math.sin((bp / 170) * Math.PI) * 0.92 : 1;
+    let look = 0;
+    if (ptr.on && !happy) {
+      vA.set(0.2, 0.5, 0).project(camera);
+      vB.set(0.2, 0.5, 1).project(camera);
+      look = Math.max(-1, Math.min(1, (ptr.x - vA.x) * 1.3)) * (Math.sign(vB.x - vA.x) || 1) * 0.022;
+    }
+    lookSm += (look - lookSm) * Math.min(1, dt * 8);
+    const sy = happy ? 0.5 : blink;
+    eyes.forEach((m) => {
+      m.scale.y += (sy - m.scale.y) * Math.min(1, dt * 20);
+      m.position.z = m.userData.baseZ + lookSm;
+      m.position.y += ((happy ? 0.545 : 0.52) - m.position.y) * Math.min(1, dt * 14);
+    });
+    smile.scale.setScalar(smile.scale.x + ((happy ? 1.35 : 1) - smile.scale.x) * Math.min(1, dt * 10));
+
+    // замовлення виринає з пружинкою, коли кришка відкрита
+    const tgt = lidOpen && lidPivot.rotation.z < -0.6 ? 1 : 0;
+    ov += (tgt - os) * 110 * dt;
+    ov *= Math.exp(-9 * dt);
+    os = Math.max(0, os + ov * dt);
+    order.scale.setScalar(Math.max(os, 0.0001));
+    order.visible = os > 0.02;
+  }
 
   /* ---- Анімація ---- */
   let running = false;
@@ -731,6 +878,7 @@
     }
 
     updateLed(now);
+    animateLife(now, dt);
     // плавне відкривання / закривання кришки
     const lidTarget = lidOpen ? -1.05 : 0;
     lidPivot.rotation.z += (lidTarget - lidPivot.rotation.z) * Math.min(1, dt * 6);
